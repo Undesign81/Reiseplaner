@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>Reiseplaner</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="safe">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">RP</div>
+        <div class="brandText">
+          <div class="title">Reiseplaner</div>
+          <div class="subtitle">Business • Offline</div>
+        </div>
+      </div>
+
+      <button id="btnNew" class="btn primary" type="button">+ Reise</button>
+    </header>
+
+    <nav class="tabs" aria-label="Navigation">
+      <button class="tab active" data-view="home" type="button">Übersicht</button>
+      <button class="tab" data-view="calendar" type="button">Kalender</button>
+      <button class="tab" data-view="settings" type="button">Einstellungen</button>
+    </nav>
+
+    <main>
+      <!-- HOME -->
+      <section id="view-home" class="view active">
+        <div class="panel">
+          <div class="row">
+            <div class="segmented" role="tablist" aria-label="Filter">
+              <button class="seg active" data-filter="upcoming" type="button">Kommend</button>
+              <button class="seg" data-filter="current" type="button">Aktuell</button>
+              <button class="seg" data-filter="past" type="button">Vergangen</button>
+              <button class="seg" data-filter="all" type="button">Alle</button>
+            </div>
+          </div>
+
+          <div class="row gap">
+            <div class="field grow">
+              <label>Suche</label>
+              <input id="searchInput" class="input" placeholder="Ort, Titel, Notizen…" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label>Sortierung</label>
+              <select id="sortSelect" class="input">
+                <option value="startAsc">Startdatum ↑</option>
+                <option value="startDesc">Startdatum ↓</option>
+                <option value="cityAsc">Ort A–Z</option>
+                <option value="expensesFirst">Spesen offen zuerst</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="homeStats" class="stats"></div>
+
+        <div id="tripList" class="list"></div>
+
+        <div id="emptyState" class="empty hidden">
+          <div class="emptyCard">
+            <div class="emptyTitle">Noch keine Reisen</div>
+            <div class="emptyText">Lege deine erste Reise an, um einen schnellen Überblick zu bekommen.</div>
+            <button id="btnNew2" class="btn primary" type="button">+ Reise anlegen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section id="view-calendar" class="view">
+        <div class="panel">
+          <div class="row between">
+            <div class="calHead">
+              <button id="calPrev" class="btn ghost" type="button" aria-label="Vorheriger Monat">‹</button>
+              <div>
+                <div id="calTitle" class="calTitle">—</div>
+                <div class="calSub">Tippe auf einen Tag, um Reisen zu sehen</div>
+              </div>
+              <button id="calNext" class="btn ghost" type="button" aria-label="Nächster Monat">›</button>
+            </div>
+            <button id="calToday" class="btn" type="button">Heute</button>
+          </div>
+        </div>
+
+        <div class="calendar">
+          <div class="dow">
+            <div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div>
+          </div>
+          <div id="calGrid" class="grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="row between">
+            <div>
+              <div class="panelTitle">Reisen am <span id="selectedDayLabel">—</span></div>
+              <div class="panelHint">Business-Status: Spesen ✓ = eingereicht</div>
+            </div>
+            <button id="clearDay" class="btn ghost" type="button">Auswahl löschen</button>
+          </div>
+          <div id="dayTrips" class="list compact"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="panel">
+          <div class="panelTitle">Daten</div>
+          <div class="panelHint">Alle Daten werden lokal auf deinem Gerät gespeichert (offline).</div>
+
+          <div class="row gap">
+            <button id="exportBtn" class="btn" type="button">Export (JSON)</button>
+            <label class="btn fileBtn">
+              Import (JSON)
+              <input id="importInput" type="file" accept="application/json" hidden>
+            </label>
+            <button id="resetBtn" class="btn danger" type="button">Alles zurücksetzen</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panelTitle">Legende</div>
+          <div class="legend">
+            <div class="pill upcoming">Kommend</div>
+            <div class="pill current">Aktuell</div>
+            <div class="pill past">Vergangen</div>
+            <div class="pill expenses">Spesen offen</div>
+            <div class="pill ok">Spesen eingereicht</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Add/Edit -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="sheet">
+      <div class="sheetHead">
+        <div>
+          <div id="modalTitle" class="sheetTitle">Reise</div>
+          <div class="sheetSub">Alle Felder sind offline verfügbar</div>
+        </div>
+        <button id="closeModal" class="btn ghost" type="button">Schließen</button>
+      </div>
+
+      <form id="tripForm" class="form">
+        <input type="hidden" id="tripId" />
+
+        <div class="row gap">
+          <div class="field grow">
+            <label>Titel / Zweck</label>
+            <input id="fTitle" class="input" placeholder="z.B. Kundentermin / Messe / Baustelle" required />
+          </div>
+
+          <div class="field">
+            <label>Ort / Stadt</label>
+            <!-- ✅ echtes Dropdown -->
+            <select id="fCitySelect" class="input" required>
+              <!-- wird von app.js befüllt -->
+            </select>
+          </div>
+        </div>
+
+        <!-- ✅ erscheint nur bei “Manuell eingeben…” -->
+        <div id="manualCityWrap" class="row gap hidden">
+          <div class="field grow">
+            <label>Ort manuell</label>
+            <input id="fCityManual" class="input" placeholder="Ort eintippen" />
+          </div>
+        </div>
+
+        <div class="row gap">
+          <div class="field grow">
+            <label>Adresse (optional)</label>
+            <input id="fAddress" class="input" placeholder="Straße, PLZ, Ort" />
+          </div>
+        </div>
+
+        <div class="row gap">
+          <div class="field">
+            <label>Von</label>
+            <input id="fStart" class="input" type="date" required />
+          </div>
+          <div class="field">
+            <label>Bis</label>
+            <input id="fEnd" class="input" type="date" required />
+          </div>
+        </div>
+
+        <div class="row gap">
+          <div class="field grow">
+            <label>Notizen (optional)</label>
+            <textarea id="fNotes" class="input" rows="3" placeholder="Ansprechpartner, Hotel, Ticket, Hinweise…"></textarea>
+          </div>
+        </div>
+
+        <div class="row gap">
+          <div class="field grow">
+            <label>Checkliste (optional)</label>
+            <textarea id="fChecklist" class="input" rows="3" placeholder="Ein Punkt pro Zeile, z.B. Laptop&#10;Ladekabel&#10;Ausweis"></textarea>
+          </div>
+        </div>
+
+        <div class="row between">
+          <label class="check">
+            <input id="fExpensesSubmitted" type="checkbox" />
+            <span>Spesen eingereicht</span>
+          </label>
+
+          <div class="field inline">
+            <label>Datum (optional)</label>
+            <input id="fExpensesDate" class="input" type="date" />
+          </div>
+        </div>
+
+        <div class="row between">
+          <button id="deleteBtn" class="btn danger hidden" type="button">Löschen</button>
+          <div class="row gap">
+            <button class="btn" type="button" id="cancelBtn">Abbrechen</button>
+            <button class="btn primary" type="submit">Speichern</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
